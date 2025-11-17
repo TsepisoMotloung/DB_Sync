@@ -1,0 +1,277 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model tblAOI {
+  AOIID         Int        @id @default(autoincrement())
+  RecordedBy    String?    @db.VarChar(50)
+  Employee      String?    @db.Char(10)
+  BranchID      Int?
+  DeptID        Int?
+  AreaOfConcern String?    @db.VarChar(50)
+  PDate         DateTime?  @db.DateTime(0)
+  Addressed     Int?
+  AddressedBy   String?    @db.VarChar(50)
+  AddressedDate DateTime?  @db.DateTime(0)
+  Comments      String?    @db.Text
+  tblBranch     tblBranch? @relation(fields: [BranchID], references: [BranchID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblAOI_tblBranch")
+  tblDept       tblDept?   @relation(fields: [DeptID], references: [DeptID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblAOI_tblDept")
+
+  @@index([BranchID], map: "FK_tblAOI_tblBranch")
+  @@index([DeptID], map: "FK_tblAOI_tblDept")
+}
+
+model tblAdministrators {
+  AdministratorID Int     @id @default(autoincrement())
+  Username        String? @db.VarChar(50)
+  Description     String? @db.VarChar(50)
+  IsActive        Int?
+}
+
+model tblBranch {
+  BranchID Int      @id @default(autoincrement())
+  Branch   String?  @db.VarChar(50)
+  IsActive Int?
+  UserID   String?  @db.Char(10)
+  tblAOI   tblAOI[]
+}
+
+/// The underlying table does not contain a valid unique identifier and can therefore currently not be handled by Prisma Client.
+model tblCompany {
+  CompanyDetailID  Int
+  CompanyName      String   @db.VarChar(50)
+  RegNr            String?  @db.VarChar(50)
+  TaxNr            String?  @db.VarChar(50)
+  PhysicalAddress  String?  @db.Text
+  PostalAddress    String?  @db.Text
+  Phone            String?  @db.VarChar(50)
+  Email            String?  @db.VarChar(50)
+  OriginatingEmail String?  @db.VarChar(50)
+  MailServer       String?  @db.VarChar(50)
+  SendingPort      String?  @db.VarChar(50)
+  SMTPServerPort   String?  @db.VarChar(50)
+  SMTPAuthenticate String?  @db.VarChar(50)
+  SMTPUsername     String?  @db.VarChar(50)
+  SMTPPwd          String?  @db.VarChar(50)
+  IsActiveRec      Int
+  CreatedBy        String   @db.VarChar(50)
+  DateCreated      DateTime @db.DateTime(0)
+  Website          String?  @db.VarChar(50)
+  AppLink          String?  @db.VarChar(500)
+
+  @@ignore
+}
+
+model tblDept {
+  DeptID      Int           @id @default(autoincrement())
+  Department  String        @db.VarChar(50)
+  IsActive    Int
+  DivisionID  Int
+  UserID      String?       @db.VarChar(50)
+  tblAOI      tblAOI[]
+  tblDivision tblDivision   @relation(fields: [DivisionID], references: [DivisionID], onUpdate: Restrict, map: "FK_tblDept_tblDivision")
+  tblTask     tblTask[]
+  tblUserRole tblUserRole[]
+
+  @@index([DivisionID], map: "FK_tblDept_tblDivision")
+}
+
+model tblDivision {
+  DivisionID Int          @id @default(autoincrement())
+  Division   String?      @db.VarChar(50)
+  UserID     String?      @db.VarChar(50)
+  IsActive   Int?
+  tblDept    tblDept[]
+  tblProduct tblProduct[]
+}
+
+model tblFiles {
+  FileID   Int     @id @default(autoincrement())
+  Filename String? @db.VarChar(50)
+}
+
+model tblMain {
+  TransactionID Int         @id @default(autoincrement())
+  UserID        String      @db.VarChar(50)
+  StartTime     DateTime    @db.DateTime(0)
+  EndTime       DateTime    @db.DateTime(0)
+  ProductID     Int?
+  TaskID        Int?
+  IsActive      Int?
+  PDate         DateTime?   @db.DateTime(0)
+  ActiveUser    Int?
+  tblProduct    tblProduct? @relation(fields: [ProductID], references: [ProductID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblMain_tblProduct")
+  tblTask       tblTask?    @relation(fields: [TaskID], references: [TaskID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblMain_tblTask")
+  tblUser       tblUser?    @relation(fields: [ActiveUser], references: [UserID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblMain_tblUser")
+
+  @@index([ProductID], map: "FK_tblMain_tblProduct")
+  @@index([TaskID], map: "FK_tblMain_tblTask")
+  @@index([ActiveUser], map: "FK_tblMain_tblUser")
+}
+
+model tblPIN {
+  PINID       Int       @id @default(autoincrement())
+  UserID      Int?
+  PIN         String?   @db.VarChar(50)
+  DateCreated DateTime? @db.DateTime(0)
+  ExpiryDate  DateTime? @db.DateTime(0)
+  IsActive    Int?
+  tblUser     tblUser?  @relation(fields: [UserID], references: [UserID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblPIN_tblUser")
+
+  @@index([UserID], map: "FK_tblPIN_tblUser")
+}
+
+model tblProduct {
+  ProductID   Int         @id @default(autoincrement())
+  Product     String?     @db.VarChar(50)
+  DivisionID  Int
+  UserID      String      @db.VarChar(50)
+  IsActive    Int
+  DateCreated DateTime?   @db.DateTime(0)
+  tblMain     tblMain[]
+  tblDivision tblDivision @relation(fields: [DivisionID], references: [DivisionID], onUpdate: Restrict, map: "FK_tblProduct_tblDivision")
+
+  @@index([DivisionID], map: "FK_tblProduct_tblDivision")
+}
+
+model tblRole {
+  RoleID      Int           @id @default(autoincrement())
+  Role        String?       @db.VarChar(50)
+  IsActive    Int?
+  DateCreated DateTime?     @db.DateTime(0)
+  CreatedBy   String?       @db.VarChar(50)
+  tblUserRole tblUserRole[]
+}
+
+model tblScripts {
+  ScriptID   Int       @id @default(autoincrement())
+  Script     String?   @db.Text
+  UserID     String?   @db.VarChar(50)
+  PDate      DateTime? @db.DateTime(0)
+  IsActive   String?   @db.Char(10)
+  ScriptName String?   @db.VarChar(50)
+}
+
+model tblTask {
+  TaskID      Int       @id @default(autoincrement())
+  Task        String?   @db.VarChar(50)
+  Acquisition Int?
+  UserID      String?   @db.VarChar(50)
+  IsActive    Int?
+  DeptID      Int?
+  DateCreated DateTime? @db.DateTime(0)
+  tblMain     tblMain[]
+  tblDept     tblDept?  @relation(fields: [DeptID], references: [DeptID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblTask_tblDept")
+
+  @@index([DeptID], map: "FK_tblTask_tblDept")
+}
+
+model tblUser {
+  UserID          Int                @id @default(autoincrement())
+  Username        String?            @db.VarChar(50)
+  FName           String?            @db.VarChar(50)
+  Surname         String?            @db.VarChar(50)
+  DateCreated     DateTime?          @db.DateTime(0)
+  CreatedBy       String?            @db.VarChar(50)
+  IsActive        Int?
+  tblMain         tblMain[]
+  tblPIN          tblPIN[]
+  ratingsReceived RatingAssignment[] @relation("RateeAssignments")
+  ratingsGiven    RatingAssignment[] @relation("RaterAssignments")
+  tblUserRole     tblUserRole[]
+}
+
+model tblUserRole {
+  UserRoleID  Int       @id @default(autoincrement())
+  UserID      Int?
+  RoleID      Int?
+  IsActive    Int?
+  IsActiveRec Int?
+  DateCreated DateTime? @db.DateTime(0)
+  CreatedBy   String?   @db.VarChar(50)
+  DeptID      Int?
+  tblDept     tblDept?  @relation(fields: [DeptID], references: [DeptID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblUserRole_tblDept")
+  tblRole     tblRole?  @relation(fields: [RoleID], references: [RoleID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblUserRole_tblRole")
+  tblUser     tblUser?  @relation(fields: [UserID], references: [UserID], onDelete: Restrict, onUpdate: Restrict, map: "FK_tblUserRole_tblUser")
+
+  @@index([DeptID], map: "FK_tblUserRole_tblDept")
+  @@index([RoleID], map: "FK_tblUserRole_tblRole")
+  @@index([UserID], map: "FK_tblUserRole_tblUser")
+}
+
+model RatingPeriod {
+  id          Int                @id @default(autoincrement()) @map("RatingPeriodID")
+  periodName  String             @map("PeriodName") @db.VarChar(200)
+  startDate   DateTime           @map("StartDate") @db.Date
+  endDate     DateTime           @map("EndDate") @db.Date
+  isActive    Boolean            @default(true) @map("IsActive")
+  createdBy   String?            @map("CreatedBy") @db.VarChar(100)
+  dateCreated DateTime           @default(now()) @map("DateCreated") @db.DateTime(0)
+  assignments RatingAssignment[]
+
+  @@index([isActive], map: "idx_active_period")
+  @@map("tblRatingPeriod")
+}
+
+model RatingCategory {
+  id           Int              @id @default(autoincrement()) @map("CategoryID")
+  categoryName String           @map("CategoryName") @db.VarChar(100)
+  sortOrder    Int              @map("SortOrder")
+  responses    RatingResponse[]
+
+  @@index([sortOrder], map: "idx_sort_order")
+  @@map("tblRatingCategory")
+}
+
+model RatingAssignment {
+  id             Int              @id @default(autoincrement()) @map("AssignmentID")
+  ratingPeriodId Int              @map("RatingPeriodID")
+  raterUserId    Int              @map("RaterUserID")
+  raterEmail     String           @map("RaterEmail") @db.VarChar(100)
+  rateeUserId    Int              @map("RateeUserID")
+  rateeEmail     String           @map("RateeEmail") @db.VarChar(100)
+  isCompleted    Boolean          @default(false) @map("IsCompleted")
+  dateCompleted  DateTime?        @map("DateCompleted") @db.DateTime(0)
+  createdDate    DateTime         @default(now()) @map("CreatedDate") @db.DateTime(0)
+  ratee          tblUser          @relation("RateeAssignments", fields: [rateeUserId], references: [UserID], onDelete: Cascade)
+  rater          tblUser          @relation("RaterAssignments", fields: [raterUserId], references: [UserID], onDelete: Cascade)
+  period         RatingPeriod     @relation(fields: [ratingPeriodId], references: [id], onDelete: Cascade)
+  responses      RatingResponse[]
+
+  @@unique([ratingPeriodId, raterUserId, rateeUserId], name: "unique_assignment", map: "unique_assignment")
+  @@index([raterUserId, ratingPeriodId], map: "idx_rater_period")
+  @@index([rateeUserId, ratingPeriodId], map: "idx_ratee_period")
+  @@index([ratingPeriodId], map: "idx_period")
+  @@map("tblRatingAssignment")
+}
+
+model RatingResponse {
+  id           Int              @id @default(autoincrement()) @map("ResponseID")
+  assignmentId Int              @map("AssignmentID")
+  categoryId   Int              @map("CategoryID")
+  ratingValue  Int              @map("RatingValue")
+  comment      String?          @map("Comment") @db.Text
+  updatedDate  DateTime         @default(now()) @map("UpdatedDate") @db.DateTime(0)
+  assignment   RatingAssignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  category     RatingCategory   @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([assignmentId], map: "idx_assignment")
+  @@index([categoryId], map: "idx_category")
+  @@map("tblRatingResponse")
+}
+
+model AdminReportsLog {
+  id         Int      @id @default(autoincrement()) @map("LogID")
+  adminEmail String   @map("AdminEmail") @db.VarChar(100)
+  reportType String?  @map("ReportType") @db.VarChar(200)
+  exportDate DateTime @default(now()) @map("ExportDate") @db.DateTime(0)
+
+  @@index([adminEmail], map: "idx_admin_email")
+  @@index([exportDate], map: "idx_export_date")
+  @@map("tblAdminReportsLog")
+}
